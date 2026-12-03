@@ -2,6 +2,7 @@
 <html lang="id" data-theme="dark"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kasir · Positif POS</title>
+<script>try{var _t=localStorage.getItem("positif_theme");if(_t==="light"||_t==="dark")document.documentElement.dataset.theme=_t}catch(e){}</script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#060606">
 <meta name="mobile-web-app-capable" content="yes">
@@ -11,7 +12,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tema.css?v=20261123a">
+<link rel="stylesheet" href="tema.css?v=20261203a">
+<link rel="stylesheet" href="ikon.css?v=20261130b">
 <style>
 /* ===== Keranjang kasir: baris, ringkasan, diskon, uang cepat, panel bawah di hp ===== */
 .ch{display:flex;align-items:center;gap:8px;margin:0 0 6px}
@@ -39,6 +41,15 @@
 .cbar,.cbd{display:none}
 .toast.ut{pointer-events:auto}.toast.ut i{font-style:normal}
 .toast.ut button{margin-left:6px;background:none;border:0;color:#6fcf97;font:700 14px Barlow,sans-serif;cursor:pointer;text-decoration:underline;padding:2px 4px}
+.hbar{display:none;align-items:center;gap:8px;width:100%;margin:0 0 8px;padding:9px 12px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--text);font:500 15px Barlow,sans-serif;cursor:pointer;text-align:left}
+.hbar.on{display:flex}.hbar:hover{border-color:var(--text)}
+.hbar .ms{font-size:20px}
+.hbar b{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--text);color:var(--bg);font:600 13px/22px Barlow,sans-serif;text-align:center}
+.hl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.hl .hi{min-width:0}.hl .hi b{display:block;font-size:17px}
+.hl .hi small,.hl .hi .muted{display:block;color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hl .ht{text-align:right;font-weight:700;font-size:17px}
+.hl .ha{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
 @media(max-width:860px){
  #grid{padding-bottom:80px}
  #cartc{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:46;max-height:90vh;max-height:90dvh;border-radius:20px 20px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));transform:translateY(105%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s;box-shadow:0 -14px 40px rgba(0,0,0,.55)}
@@ -53,6 +64,22 @@
  body:has(#cartc.open) #toasts{bottom:auto;top:calc(var(--hh,52px) + 10px)}
 }
 @media(prefers-reduced-motion:reduce){#cartc,.cbd{transition:none}}
+/* kolom Details bisa diubah lebarnya juga di HP (menimpa aturan sembunyi di tema.css) */
+@media(max-width:600px){
+[data-cs=d] #grid .kd-h,[data-cs=d] #grid .p.kd{grid-template-columns:var(--m1,170px) var(--m2,56px) var(--m3,110px) minmax(0,1fr);min-width:var(--mt,336px)}
+[data-cs=d] #grid .kd-rz{display:block!important;width:24px;right:-12px}
+}
+/* ===== tombol View Option + menu (gaya Windows Explorer) & filter kategori berbentuk ikon ===== */
+.bar.fn .si #cat{max-width:none;min-width:0}
+.pvw{display:inline-flex;flex:none}
+.pvw .si[aria-expanded=true]{border-color:var(--acc);color:var(--acc)}
+.pvm{position:fixed;z-index:60;min-width:224px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 12px 36px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:2px}
+.pvi{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 14px 0 8px;border:0;border-radius:8px;background:none;color:var(--text);font:500 15px Barlow,sans-serif;cursor:pointer;text-align:left;white-space:nowrap}
+.pvi:hover{background:color-mix(in srgb,var(--text) 9%,transparent)}
+.pvi:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.pvi .pvd{width:14px;flex:none;display:grid;place-items:center}
+.pvi.on .pvd::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--text)}
+.pvi .ico.ms{font-size:20px;flex:none}
 </style>
 </head>
 <body>
@@ -68,7 +95,8 @@
 <div id="zm" class="modal" onclick="if(event.target===this)zClose()"><div class="card wide" id="zmc"></div></div>
 <div id="plabels"></div>
 <script>window.PAGE_TABS=["kasir"];window.PAGE_HOME="kasir";</script>
-<script src="inti.js?v=20261126c"></script>
+<script src="inti.js?v=20261202a"></script>
+<script src="popback.js?v=20261203b"></script>
 <script>
 /* ---------- KASIR ---------- */
 /* keranjang disimpan di perangkat: pindah menu atau refresh tidak menghapus isinya */
@@ -77,9 +105,9 @@ function cartSave(){try{localStorage.setItem(CK(),JSON.stringify(cart))}catch(e)
 function cartLoad(){if(cartLd||!USR)return;cartLd=true;try{const c=JSON.parse(localStorage.getItem(CK())||'[]');if(Array.isArray(c)&&!cart.length)cart=c.filter(x=>x&&findV(x.id))}catch(e){}}
 function vKasir(){cartLoad();dm='rp';
  $('view').innerHTML=`<div class="pos"><section class="fl">
- <div class="bar fn"><input id="q" placeholder="Scan barcode atau cari produk..." value="${esc(q)}" oninput="q=this.value;grid()" onkeydown="scanKey(event)" autocomplete="off" autofocus><select id="cat" onchange="cat=this.value;grid()">${[HID,...cats()].map(c=>`<option ${c===cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+ <div class="bar fn"><input id="q" placeholder="Scan barcode atau cari produk..." value="${esc(q)}" oninput="q=this.value;grid()" onkeydown="scanKey(event)" autocomplete="off" autofocus><label class="si${cat!==HID?' act':''}" title="Filter kategori">${IC('filter')}<select id="cat" aria-label="Filter kategori" onchange="cat=this.value;this.parentNode.classList.toggle('act',cat!==HID);grid()">${[HID,...cats()].map(c=>`<option ${c===cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
  <div id="msg" class="muted fn" style="min-height:22px;margin:-4px 0 8px"></div><div id="grid" class="grid fs"></div></section>
- <aside class="card fl" id="cartc" role="dialog" aria-label="Keranjang"><div class="ch fn"><h2>Keranjang</h2><span class="cnt" id="cn"></span><span class="sp"></span><button type="button" class="lk" id="clr" onclick="clearCart()" disabled>Kosongkan</button><button type="button" class="x cx" onclick="closeSheet()" aria-label="Tutup keranjang">&times;</button></div><div id="lines" class="fs"></div><div class="fn">
+ <aside class="card fl" id="cartc" role="dialog" aria-label="Keranjang"><div class="ch fn"><h2>Keranjang</h2><span class="cnt" id="cn"></span><span class="sp"></span><button type="button" class="lk" id="hld" onclick="holdCart()" disabled title="Simpan keranjang ini sementara untuk melayani pembeli lain">Tahan</button><button type="button" class="lk" id="clr" onclick="clearCart()" disabled>Kosongkan</button><button type="button" class="x cx" onclick="closeSheet()" aria-label="Tutup keranjang"><span class=mi>close</span></button></div><button type="button" id="hbar" class="hbar fn" onclick="holdOpen()"><span class="ms" aria-hidden="true">pause_circle</span>Tertahan<b id="hbn"></b><span style="margin-left:auto" aria-hidden="true">&rsaquo;</span></button><div id="lines" class="fs"></div><div class="fn">
  <div class="row"><span class="muted">Subtotal <span id="sc"></span></span><span id="sub" class="num">Rp0</span></div>
  <div class="row"><span>Diskon</span><div class="dsc"><div class="dseg" role="group" aria-label="Jenis diskon"><button type="button" id="dm-rp" class="on" onclick="setDM('rp')">Rp</button><button type="button" id="dm-pct" onclick="setDM('pct')">%</button></div><input id="disc" type="text" inputmode="numeric" data-n min="0" value="0" oninput="calc()" aria-label="Diskon dalam rupiah"></div></div>
  <div class="chips" id="dch"></div>
@@ -90,16 +118,19 @@ function vKasir(){cartLoad();dm='rp';
  <div class="row"><span class="muted">Total bayar</span><span id="tot" class="num total">Rp0</span></div>
  <div class="row"><span class="muted" id="chgl">Kembalian</span><b id="chg">Rp0</b></div>
  <button class="btn big" id="go" onclick="checkout()">Bayar</button><div class="gh" id="gh" aria-live="polite"></div></div></aside></div><button type="button" id="cbar" class="btn cbar" onclick="openSheet()"><b id="cbn"></b><span class="cb-t" id="cbt"></span><span class="cb-a">Lihat &rsaquo;</span></button><div id="cbd" class="cbd" onclick="closeSheet()"></div>`;
+ if(!$('hd')){const d=document.createElement('div');d.id='hd';d.className='modal';d.onclick=e=>{if(e.target===d)closeHold()};d.innerHTML='<div class="card wide" id="hdc"></div>';document.body.appendChild(d)}
  grid();lines();$('q').focus();
 }
 let DS={k:'',d:1},DW=[380,110,110,160];const KMIN=[120,56,56,90];
-try{const a=JSON.parse(localStorage.getItem('positif_ds')||'null');if(a&&['name','var','stk','prc'].includes(a.k))DS={k:a.k,d:a.d<0?-1:1};const w=JSON.parse(localStorage.getItem('positif_dw')||'null');if(Array.isArray(w)&&w.length===4&&w.every((x,i)=>x>=KMIN[i]&&x<=900))DW=w}catch(e){}
+let MW=[170,56,110];const MMIN=[90,44,70];/* lebar kolom di HP: Nama, Stok, Harga */
+const kdMob=()=>matchMedia('(max-width:600px)').matches,KDM=[0,0,1,2];
+try{const a=JSON.parse(localStorage.getItem('positif_ds')||'null');if(a&&['name','var','stk','prc'].includes(a.k))DS={k:a.k,d:a.d<0?-1:1};const w=JSON.parse(localStorage.getItem('positif_dw')||'null');if(Array.isArray(w)&&w.length===4&&w.every((x,i)=>x>=KMIN[i]&&x<=900))DW=w;const m=JSON.parse(localStorage.getItem('positif_mw')||'null');if(Array.isArray(m)&&m.length===3&&m.every((x,i)=>x>=MMIN[i]&&x<=900))MW=m}catch(e){}
 const KC=[['name','Nama',0],['var','Varian',1],['stk','Stok',1],['prc','Harga',1]];
-function kdVars(){const g=$('grid');if(!g)return;DW.forEach((w,i)=>g.style.setProperty('--w'+(i+1),w+'px'));g.style.setProperty('--tw',DW.reduce((a,b)=>a+b,0)+'px')}
-function kdSave(){try{localStorage.setItem('positif_ds',JSON.stringify(DS));localStorage.setItem('positif_dw',JSON.stringify(DW))}catch(e){}}
+function kdVars(){const g=$('grid');if(!g)return;DW.forEach((w,i)=>g.style.setProperty('--w'+(i+1),w+'px'));g.style.setProperty('--tw',DW.reduce((a,b)=>a+b,0)+'px');MW.forEach((w,i)=>g.style.setProperty('--m'+(i+1),w+'px'));g.style.setProperty('--mt',MW.reduce((a,b)=>a+b,0)+'px')}
+function kdSave(){try{localStorage.setItem('positif_ds',JSON.stringify(DS));localStorage.setItem('positif_dw',JSON.stringify(DW));localStorage.setItem('positif_mw',JSON.stringify(MW))}catch(e){}}
 function kdSort(k){if(DS.k!==k)DS={k,d:1};else if(DS.d===1)DS.d=-1;else DS={k:'',d:1};kdSave();grid()}
-function kdRz(e,i){e.preventDefault();e.stopPropagation();const h=e.currentTarget,x0=e.clientX,w0=DW[i];h.setPointerCapture(e.pointerId);document.body.classList.add('kd-rs');
- const mv=ev=>{DW[i]=Math.max(KMIN[i],Math.min(900,Math.round(w0+ev.clientX-x0)));kdVars()},
+function kdRz(e,i){e.preventDefault();e.stopPropagation();const h=e.currentTarget,x0=e.clientX,mob=kdMob(),A=mob?MW:DW,N=mob?MMIN:KMIN,k=mob?KDM[i]:i,w0=A[k];h.setPointerCapture(e.pointerId);document.body.classList.add('kd-rs');
+ const mv=ev=>{A[k]=Math.max(N[k],Math.min(900,Math.round(w0+ev.clientX-x0)));kdVars()},
  up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);document.body.classList.remove('kd-rs');kdSave()};
  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)}
 /* klik ganda pada garis pemisah header = lebar kolom pas dengan isinya (seperti Explorer) */
@@ -107,7 +138,7 @@ function kdFit(i){const g=$('grid');if(!g)return;const hc=g.querySelectorAll('.k
  const t=document.createElement('span');t.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap';document.body.appendChild(t);
  let w=0;const meas=(txt,el)=>{t.style.font=getComputedStyle(el).font;t.textContent=txt;return t.offsetWidth};
  w=meas(hc.textContent,hc)+36;rows.forEach(r=>{const c=r.children[i];if(c)w=Math.max(w,meas(c.textContent,c)+24)});t.remove();
- DW[i]=Math.max(KMIN[i],Math.min(900,Math.ceil(w)));kdVars();kdSave()}
+ {const mob=kdMob(),A=mob?MW:DW,N=mob?MMIN:KMIN,k=mob?KDM[i]:i;A[k]=Math.max(N[k],Math.min(900,Math.ceil(w)))}kdVars();kdSave()}
 function kdHead(){return '<div class="kd-h" role="row">'+KC.map(([k,t,r],i)=>{const on=DS.k===k;return `<div class="kd-hc${r?' r':''}${on?' on':''}${i===1?' kd-v':''}" role="columnheader" tabindex="0" aria-sort="${on?(DS.d>0?'ascending':'descending'):'none'}" title="Klik untuk mengurutkan" onclick="kdSort('${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();kdSort('${k}')}"><span>${t}</span>${on?`<span class="ms ar" style="font-size:14px" aria-hidden="true">${DS.d>0?'arrow_upward':'arrow_downward'}</span>`:''}<i class="kd-rz" title="Tarik untuk mengubah lebar, klik ganda untuk pas isi" onpointerdown="kdRz(event,${i})" ondblclick="kdFit(${i})" onclick="event.stopPropagation()"></i></div>`}).join('')+'</div>'}
 function grid(){
  const ql=q.toLowerCase();
@@ -144,7 +175,7 @@ function openSheet(){const a=$('cartc'),b=$('cbd');if(a)a.classList.add('open');
 function closeSheet(){const a=$('cartc'),b=$('cbd');if(a)a.classList.remove('open');if(b)b.classList.remove('open')}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen()&&!document.querySelector('.ubx'))closeSheet()});
 function undoToast(m,fn){let h=$('toasts');if(!h){h=document.createElement('div');h.id='toasts';document.body.appendChild(h)}
- const t=document.createElement('div');t.className='toast ut';t.innerHTML='<span>&#10003;</span><i></i><button type="button">Urungkan</button>';t.querySelector('i').textContent=m;
+ const t=document.createElement('div');t.className='toast ut';t.innerHTML='<span><span class=mi>check_circle</span></span><i></i><button type="button">Urungkan</button>';t.querySelector('i').textContent=m;
  let done=0;t.querySelector('button').onclick=()=>{if(done)return;done=1;t.remove();fn()};
  h.appendChild(t);setTimeout(()=>{if(!done){t.classList.add('out');setTimeout(()=>t.remove(),400)}},6000)}
 function fq(){const i=$('q');if(i&&!sheetOpen())i.focus()}
@@ -156,6 +187,42 @@ async function clearCart(){if(!cart.length)return;const n=itemsN();
  if(!await uiConfirm('Kosongkan keranjang? '+nf(n)+' item akan dihapus.','Kosongkan',true))return;
  const old=cart.map(c=>({...c}));cart=[];lines();closeSheet();
  undoToast('Keranjang dikosongkan',()=>{if(!cart.length){cart=old;lines()}})}
+/* ---------- TAHAN: simpan keranjang sementara di perangkat ini, lanjutkan nanti ---------- */
+const HK=()=>'positif_hold:'+USR;let HS=false;
+function holdGet(){try{const a=JSON.parse(localStorage.getItem(HK())||'[]');return Array.isArray(a)?a.filter(h=>h&&Array.isArray(h.cart)&&h.cart.length):[]}catch(e){return[]}}
+function holdPut(a){try{localStorage.setItem(HK(),JSON.stringify(a));return true}catch(e){note('Gagal menyimpan keranjang tertahan.',1);return false}}
+const holdN=()=>holdGet().length;
+function holdSnap(nm){return{id:Date.now()+Math.floor(Math.random()*1000),t:new Date().toISOString(),nm:nm||'',cart:cart.map(c=>({...c})),dm,disc:+$('disc').value||0,pay:$('pay').value,paid:+$('paid').value||0}}
+function holdTot(h){const sub=h.cart.reduce((a,c)=>a+c.price*c.qty,0),raw=h.disc||0,d=Math.min(Math.max(h.dm==='pct'?Math.round(sub*raw/100):raw,0),sub);return sub-d}
+function clearActive(){cart=[];setDM('rp');$('disc').value=0;$('paid').value='';$('pay').selectedIndex=0;lines();fq()}
+async function holdCart(){if(!cart.length)return;
+ const nm=await uiPrompt('Beri nama supaya mudah dikenali, misalnya nama pembeli. Boleh dikosongkan.','',{title:'Tahan keranjang',ok:'Tahan',ph:'Nama pembeli (opsional)'});
+ if(nm===null||!cart.length)return;
+ const a=holdGet(),n=itemsN();a.unshift(holdSnap(String(nm).trim().slice(0,40)));if(!holdPut(a))return;
+ closeSheet();clearActive();note('Keranjang ditahan ('+nf(n)+' item). Buka lewat tombol Tertahan.')}
+function holdOpen(){if(!$('hd'))return;HS=sheetOpen();closeSheet();holdDraw();$('hd').classList.add('on')}
+function closeHold(){const m=$('hd');if(m)m.classList.remove('on');if(HS){HS=false;openSheet()}else fq()}
+function holdDraw(){const a=holdGet(),c=$('hdc');if(!c)return;
+ const tm=t=>today(t)?new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):fmt(t);
+ c.innerHTML='<h2 style="margin:0 0 4px;font-size:24px">Keranjang tertahan</h2><p class="muted" style="margin:0 0 6px">Disimpan di perangkat ini. Stok baru berkurang setelah transaksi diselesaikan.</p>'
+ +(a.length?a.map(h=>{const pc=h.cart.reduce((x,i)=>x+i.qty,0),more=h.cart.length>1?' +'+(h.cart.length-1)+' lainnya':'';
+  return `<div class="hl"><div class="hi"><b>${h.nm?esc(h.nm):'Tanpa nama'}</b><small>${tm(h.t)} · ${nf(pc)} pcs</small><span class="muted">${esc(h.cart[0].name)}${more}</span></div><div class="ht">${rp(holdTot(h))}</div><div class="ha"><button type="button" class="btn" onclick="holdResume(${h.id})">Lanjutkan</button><button type="button" class="btn sec" onclick="holdDel(${h.id})" aria-label="Hapus keranjang tertahan">${TR}</button></div></div>`}).join(''):'<p class="muted">Tidak ada keranjang tertahan.</p>')
+ +'<div class="row"><span></span><button type="button" class="btn" onclick="closeHold()">Tutup</button></div>'}
+async function holdDel(id){if(!await uiConfirm('Hapus keranjang tertahan ini? Isinya tidak bisa dikembalikan.','Hapus',true))return;
+ holdPut(holdGet().filter(h=>h.id!==id));calc();if(holdN())holdDraw();else closeHold()}
+async function holdResume(id){const k0=holdGet().find(x=>x.id===id);if(!k0)return;
+ if(cart.length&&!await uiConfirm('Keranjang saat ini berisi '+nf(itemsN())+' item. Tahan dulu keranjang itu, lalu lanjutkan yang dipilih?','Tahan & lanjutkan'))return;
+ const b=holdGet(),k=b.find(x=>x.id===id);if(!k)return;
+ const miss=[],cut=[],nc=[];
+ k.cart.forEach(c=>{const x=findV(c.id);if(!x||x.v.stock<1){miss.push(c.name);return}const qn=Math.min(c.qty,x.v.stock);if(qn<c.qty)cut.push(c.name+' ('+nf(c.qty)+' menjadi '+nf(qn)+')');nc.push({...c,qty:qn})});
+ if(!nc.length){uiAlert('Semua item di keranjang ini sudah habis atau dihapus dari produk, jadi tidak bisa dilanjutkan.','Tidak bisa dilanjutkan');return}
+ const rest=b.filter(x=>x.id!==id);if(cart.length)rest.unshift(holdSnap(''));
+ if(!holdPut(rest))return;
+ cart=nc;setDM(k.dm==='pct'?'pct':'rp');$('disc').value=k.disc||0;if(k.pay)$('pay').value=k.pay;$('paid').value=k.paid||'';lines();
+ closeHold();
+ const w=[];if(miss.length)w.push('Stok habis, tidak ikut dimasukkan: '+miss.join(', ')+'.');if(cut.length)w.push('Jumlah disesuaikan dengan stok: '+cut.join(', ')+'.');
+ if(w.length)uiAlert(w.join(' '),'Perhatian');else note('Keranjang tertahan dilanjutkan.')}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('hd')&&$('hd').classList.contains('on')&&!document.querySelector('.ubx'))closeHold()});
 function setDM(m){dm=m;$('dm-rp').classList.toggle('on',m==='rp');$('dm-pct').classList.toggle('on',m==='pct');$('disc').value=0;$('disc').setAttribute('aria-label',m==='pct'?'Diskon dalam persen':'Diskon dalam rupiah');calc()}
 function setDisc(v){$('disc').value=v;calc()}
 function setPaid(v){$('paid').value=v;calc()}
@@ -182,8 +249,8 @@ function calc(){
  const need=cart.length>0&&cash&&paid<t;
  $('go').disabled=!cart.length||need;
  $('gh').textContent=need?(paid?'Uang diterima masih kurang '+rp(t-paid):'Isi uang diterima untuk menyelesaikan'):'';
- $('cn').textContent=n?nf(n):'';$('clr').disabled=!cart.length;
- $('cbn').textContent=n?nf(n)+' item':'';$('cbt').textContent=rp(t);$('cbar').classList.toggle('on',cart.length>0);
+ $('cn').textContent=n?nf(n):'';$('clr').disabled=!cart.length;$('hld').disabled=!cart.length;const hn=holdN();$('hbar').classList.toggle('on',hn>0);$('hbn').textContent=hn||'';
+ $('cbn').textContent=n?nf(n)+' item':(hn?nf(hn)+' tertahan':'');$('cbt').textContent=n?rp(t):'';$('cbar').classList.toggle('on',cart.length>0||hn>0);
  return{sub,d,t,cash,paid}
 }
 function checkout(){
@@ -193,8 +260,23 @@ function checkout(){
  cart.forEach(c=>{const x=findV(c.id);if(x&&!isJ(x.v)){logS(x,'Penjualan',x.v.stock,x.v.stock-c.qty,s.id);x.v.stock-=c.qty}});
  S.sales.unshift(s);save();cart=[];closeSheet();receipt(s);render();
 }
-function setCS(v){CS=v;document.documentElement.dataset.cs=v;try{localStorage.setItem('positif_cs',v)}catch(e){}if($('grid'))grid()}
-function csCtl(){if($('cs'))return;const h=`<label class="si" title="Ukuran thumbnail">${IC('thumb')}<select id="cs" onchange="setCS(this.value)" aria-label="Ukuran thumbnail"><option value="l">Large thumbnail</option><option value="m">Medium thumbnail</option><option value="s">Small thumbnail</option><option value="d">Detail</option></select></label>`;let a=$('cat')||($('pfq')&&$('pfq').nextElementSibling);if(a){a.insertAdjacentHTML('afterend',h);$('cs').value=CS}}
+const PVO=[['l','Large thumbnails','photo_size_select_large'],['m','Medium thumbnails','grid_view'],['s','Small thumbnails','apps'],['d','Details','view_list']];
+const pvO=()=>PVO.find(o=>o[0]===CS)||PVO[1];
+function setCS(v){if(!/^[lmsd]$/.test(v))return;CS=v;document.documentElement.dataset.cs=v;try{localStorage.setItem('positif_cs',v)}catch(e){}pvClose();const b=$('pvb');if(b)b.innerHTML=MS(pvO()[2]);if($('grid'))grid()}
+function pvClose(){const m=$('pvm');if(m)m.remove();const b=$('pvb');if(b)b.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',pvOut,true);document.removeEventListener('keydown',pvKey,true);removeEventListener('resize',pvClose)}
+function pvOut(e){const m=$('pvm');if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest('#pvb')))pvClose()}
+function pvKey(e){if(e.key==='Escape'){pvClose();const b=$('pvb');if(b)b.focus()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){const it=[...document.querySelectorAll('#pvm .pvi')],i=it.indexOf(document.activeElement);if(!it.length)return;e.preventDefault();it[(i+(e.key==='ArrowDown'?1:-1)+it.length)%it.length].focus()}}
+function pvMenu(e){e.stopPropagation();if($('pvm')){pvClose();return}
+ const b=$('pvb');if(!b)return;
+ const m=document.createElement('div');m.id='pvm';m.className='pvm';m.setAttribute('role','menu');m.setAttribute('aria-label','View Option');
+ m.innerHTML=PVO.map(o=>`<button type="button" class="pvi${o[0]===CS?' on':''}" role="menuitemradio" aria-checked="${o[0]===CS}" onclick="setCS('${o[0]}')"><i class="pvd" aria-hidden="true"></i>${MS(o[2])}<span>${o[1]}</span></button>`).join('');
+ document.body.appendChild(m);
+ const r=b.getBoundingClientRect(),w=m.offsetWidth;
+ m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';m.style.top=(r.bottom+6)+'px';
+ b.setAttribute('aria-expanded','true');
+ document.addEventListener('pointerdown',pvOut,true);document.addEventListener('keydown',pvKey,true);addEventListener('resize',pvClose);
+ const on=m.querySelector('.pvi.on');if(on)on.focus()}
+function csCtl(){if($('pvb'))return;const h=`<span class="pvw" id="pvw"><button type="button" class="si" id="pvb" title="View Option" aria-label="View Option" aria-haspopup="menu" aria-expanded="false" onclick="pvMenu(event)">${MS(pvO()[2])}</button></span>`;const c=$('cat'),a=c&&c.closest('label')||c;if(a)a.insertAdjacentHTML('afterend',h)}
 const _r=render;render=function(){_r();csCtl()};
 boot();
 </script></body></html>
